@@ -13,6 +13,7 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.ParseContext;
 import java.util.function.Predicate;
 
 /*
@@ -45,8 +46,12 @@ public class WrappedArgumentCommandNode<NMS, API, S> extends ArgumentCommandNode
     // See ArgumentCommandNode#parse
     @Override
     public void parse(final StringReader reader, final CommandContextBuilder<S> contextBuilder) throws CommandSyntaxException {
+        Object source = contextBuilder.getSource();
+        if (source instanceof ParseContext.Simple simple) {
+            source = simple.legacyCommandSourceStack(); // Not preferred to use legacy, but it fixes argument parsing for now
+        }
         final int start = reader.getCursor();
-        final API result = this.pureArgumentType.parse(reader, contextBuilder.getSource()); // Use the api argument parser
+        final API result = this.pureArgumentType.parse(reader, source); // Use the api argument parser
         final ParsedArgument<S, API> parsed = new ParsedArgument<>(start, reader.getCursor(), result); // Return an API parsed argument instead.
 
         contextBuilder.withArgument(this.getName(), parsed);
